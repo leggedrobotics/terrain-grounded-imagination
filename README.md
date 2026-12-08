@@ -42,6 +42,45 @@ pip install -e tgi_anymal
 
 `fpm/` holds the G1 environments and the FPM of [foothold-prediction-model](https://github.com/leggedrobotics/foothold-prediction-model), `tgi/` the 2.5D G1 training, `tgi_g1_3d/` the 3D G1 training and `tgi_anymal/` the 3D ANYmal-D training.
 
+
+### Kitless Newton support
+
+The 2.5D TGI training pipeline can also run with Isaac Lab 3.0 in a Kitless Newton environment, without installing Isaac Sim or Omniverse Kit.
+
+Install Isaac Lab with the Newton backend and the OpenUSD Python bindings available, then follow the installation instructions above for `fpm` and `tgi`.
+
+From `tgi/`, convert the robot asset:
+
+```bash
+python scripts/convert_g1_usd.py
+```
+
+To verify the training pipeline on a GPU with limited VRAM:
+
+```bash
+FPM_PHYSICS=newton python scripts/train.py \
+    --log_dir logs/kitless_smoke \
+    --num_envs 256 \
+    --iterations 100 \
+    --wm_only_iters 20 \
+    --fpm_bootstrap 50 \
+    --wm_batch 128 \
+    --wm_batches 2 \
+    --pi_batch 64 \
+    --fpm_batch 128 \
+    --fpm_steps 2 \
+    --vram_gb 6.5 \
+    --compile 0 \
+    --cudagraphs 0 \
+    --cg_imag 0 \
+    --async_collect 0
+```
+
+This configuration has been tested on an NVIDIA RTX 4060 Laptop GPU (8 GB) with PyTorch 2.11.0 and Newton 1.6.1.
+
+Note that this smoke test validates the training pipeline rather than locomotion performance. Kitless playback and evaluation are not covered by this change.
+
+
 ## 2.5D TGI with Unitree G1
 
 - **Environment.** The `fpm` G1 environment on Newton physics: velocity commands over stairs, gaps, pits and stepping stones.
