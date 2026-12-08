@@ -14,17 +14,17 @@ import torch
 from ..constants import G1_MJCF, MAX_LAG, NUM_J
 from .env_cfg import make_isaac_env_cfg
 
-_APP = None
+import atexit
+from contextlib import ExitStack
+
+_RUNTIME = ExitStack()
+atexit.register(_RUNTIME.close)
 
 
-def launch_app(headless: bool = True):
-    """Isaac Lab needs its app (Kit) before any isaaclab.* simulation import."""
-    global _APP
-    if _APP is None:
-        from isaaclab.app import AppLauncher
+def launch_app(cfg):
+    from isaaclab.app import launch_simulation
 
-        _APP = AppLauncher(headless=headless).app
-    return _APP
+    _RUNTIME.enter_context(launch_simulation(cfg))
 
 
 def _xyzw_to_wxyz(q):
@@ -35,12 +35,12 @@ class IsaacLocoSim:
     def __init__(self, num_envs: int, device: str, seed: int = 0, stones_share: float = 0.6, push_interval_s=(1.0, 3.0),
                  sgs_spawns: int = 4, sgs_dirs: int = 4, sgs_window: int = 16, sgs_neighbor: float = 0.25,
                  sgs_target: float = 0.8, pit_step: float = 0.05, phys: str = ""):
-        launch_app()
         import mujoco
         from isaaclab.envs import ManagerBasedRLEnv
         from isaaclab.terrains import TerrainImporter
 
         cfg = make_isaac_env_cfg(num_envs, seed, stones_share, pit_step=pit_step, phys=phys)
+        launch_app(cfg)
         self.decimation = int(cfg.decimation)
         # keep every physics substep of the control step: the force labels are the step means
         cfg.scene.contact_forces.history_length = max(self.decimation, int(cfg.scene.contact_forces.history_length))
