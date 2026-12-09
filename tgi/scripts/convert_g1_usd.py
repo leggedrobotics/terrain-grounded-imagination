@@ -6,12 +6,12 @@ instanceable collision Xforms onto the capsules.
     python scripts/convert_g1_usd.py
 """
 
-from isaaclab.app import AppLauncher
+from pathlib import Path
 
-app = AppLauncher(headless=True).app
+
 from pxr import Usd, UsdGeom, UsdPhysics  # noqa: E402
 
-from fpm.assets import G1_USD_PATH as src  # noqa: E402
+src = str(Path(__file__).resolve().parents[2] / "fpm/src/fpm/assets/data/G1/g1.usd")
 from tgi.constants import G1_NEWTON_USD as dst  # noqa: E402
 
 stage = Usd.Stage.Open(src)
@@ -29,4 +29,4 @@ for p in list(flat.Traverse()):
         p.RemoveAPI(UsdPhysics.CollisionAPI)
 flat.GetRootLayer().Export(dst)
 print(f"collision gprims: {n} -> {dst}")
-app.close()
+
