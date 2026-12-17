@@ -22,7 +22,7 @@ b = load_policy_bundle(ck, dev)
 a = b.args
 pk = {k: int(v) for k, v in (x.split(":") for x in a["parkour"].split(",") if x)}
 sim = IsaacLocoSim(N, dev, seed=7, stones_share=a["stepping_stones"], pit_step=a["pit_step"], parkour=pk,
-                   episode_s=a["episode_s"], goal_dist=tuple(a["goal_dist"]))
+                   episode_s=a["episode_s"], goal_dist=tuple(a["goal_dist"]), goal_tol=a.get("goal_tol", 0.5))
 run = b.make_runner(sim, noise=True)
 meas = build_mdp(sim, dev, roles="knee:allowed,shank:allowed,thigh:tolerated")
 names = meas.kin.col_names
