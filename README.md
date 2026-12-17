@@ -174,6 +174,21 @@ The defaults train the recipe: 4096 environments for 30k iterations, about 5.6 h
 python scripts/train.py --log_dir logs/<run_name>
 ```
 
+For headless ANYmal-D training and evaluation without Isaac Sim or Kit, use an Isaac Lab environment with Newton MJWarp, OpenUSD and `isaaclab.app.launch_simulation` available. Set `TGI_KITLESS=1` for each command. Leaving it unset keeps the default Kit launcher.
+
+A small pipeline check on an 8 GB GPU, from `tgi_anymal/`:
+
+```bash
+TGI_KITLESS=1 python scripts/train.py --log_dir logs/kitless_smoke \
+    --num_envs 32 --iterations 3 --warmup_steps 104 --wm_only_iters 0 \
+    --wm_batches 1 --wm_batch 64 --pi_batch 64 --fpm_batch 64 --fpm_steps 1 \
+    --compile 0 --cudagraphs 0 --cg_imag 0 --async_collect 0 --vram_gb 7 \
+    --log_every 1 --ckpt_every 1
+TGI_KITLESS=1 python scripts/anymal_term_level.py logs/kitless_smoke/ckpt_000003.pt 16 450
+```
+
+Three iterations exercise the update and checkpoint paths. Use a trained checkpoint to assess locomotion performance.
+
 ### Evaluation
 
 ```bash
