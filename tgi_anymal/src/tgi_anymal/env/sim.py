@@ -8,7 +8,10 @@ the pre-reset state of finished episodes, so ``s1`` is never a reset state.
 
 from __future__ import annotations
 
+import atexit
 import math
+import os
+from contextlib import ExitStack
 
 import numpy as np
 
@@ -30,6 +33,18 @@ def launch_app(headless: bool = True):
     return _APP
 
 
+def _launch_kitless(cfg):
+    """Keep one Newton runtime alive for the lifetime of the process."""
+    global _APP
+    if _APP is None:
+        from isaaclab.app import launch_simulation
+
+        runtime = ExitStack()
+        runtime.enter_context(launch_simulation(cfg))
+        atexit.register(runtime.close)
+        _APP = runtime
+
+
 def _xyzw_to_wxyz(q):
     return torch.cat((q[..., 3:4], q[..., :3]), -1)
 
@@ -39,12 +54,17 @@ class IsaacLocoSim:
                  sgs_spawns: int = 4, sgs_dirs: int = 4, sgs_window: int = 16, sgs_neighbor: float = 0.25,
                  sgs_target: float = 0.8, sgs_give: float = 0.0, pit_step: float = 0.05,
                  parkour: dict[str, int] | None = None, episode_s: float = 8.0, goal_dist=(2.5, 3.5), goal_tol: float = 0.5):
-        launch_app()
+        kitless = os.environ.get("TGI_KITLESS") == "1"
+        if not kitless:
+            launch_app()
+
         import mujoco
         from isaaclab.envs import ManagerBasedRLEnv
         from isaaclab.terrains import TerrainImporter
 
         cfg = make_isaac_env_cfg(num_envs, seed, stones_share, episode_s=episode_s, pit_step=pit_step, parkour=parkour)
+        if kitless:
+            _launch_kitless(cfg)
         # position goals (ANYmal Parkour / Rudin et al. 2022): reach (x, y) and heading psi* by the end of the episode
         self.episode_s, self.goal_dist, self.goal_tol = episode_s, goal_dist, goal_tol
         self.goal = torch.zeros(num_envs, 3, device=device)  # world x, y, heading
